@@ -22,6 +22,9 @@ RUN npm run build
 FROM node:24.21.0-bookworm-slim AS production
 WORKDIR /app
 
+# slimイメージにはcurlコマンドがインストールされていないので個別にインストール
+RUN apt-get update -qq && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists /var/cache/apt/archives
+
 # Next.jsとNode.jsを最高速度・最小リソースで動かす本番モードへ切り替え。レンダリング処理やメモリ使用を最小限に抑える
 ENV NODE_ENV=production
 

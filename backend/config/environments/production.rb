@@ -85,5 +85,5 @@ Rails.application.configure do
   config.hosts << "treasure-box.net"
   config.hosts << "www.treasure-box.net"
   # Skip DNS rebinding protection for the default health check endpoint.
-  config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  config.host_authorization = { exclude: ->(request) { request.path == "/api/v1/health" } }
 end
