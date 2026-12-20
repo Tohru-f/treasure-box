@@ -37,7 +37,7 @@ resource "aws_ecs_task_definition" "frontend_task_definition" {
   container_definitions = jsonencode([
     {
       name      = "${local.name_prefix}-frontend-app"
-      image     = "${data.aws_caller_identity.self.account_id}.dkr.ecr.ap-northeast-1.amazonaws.com/${local.name_prefix}-frontend-repository:${var.frontend_image_tag}"
+      image     = "${data.aws_caller_identity.self.account_id}.dkr.ecr.${var.region}.amazonaws.com/${local.name_prefix}-frontend-repository:${var.frontend_image_tag}"
       cpu       = 256
       memory    = 512
       essential = true # このコンテナが失敗または正常終了すると他の全てのコンテナも強制停止してタスクを終了させる
@@ -50,7 +50,7 @@ resource "aws_ecs_task_definition" "frontend_task_definition" {
       environment = [
         {
           name  = "API_BASE_URL",
-          value = "https://treasure-box.dev/api/v1"
+          value = "https://${var.domain}/api/v1"
         },
         {
           name  = "HOSTNAME",
@@ -68,7 +68,7 @@ resource "aws_ecs_task_definition" "frontend_task_definition" {
         logDriver = "awslogs"
         options = {
           awslogs-group         = aws_cloudwatch_log_group.ecs_for_frontend.name
-          awslogs-region        = "ap-northeast-1"
+          awslogs-region        = "${var.region}"
           awslogs-stream-prefix = "ecs"
         }
       }
@@ -80,10 +80,16 @@ resource "aws_ecs_task_definition" "frontend_task_definition" {
 # ECS Service for Frontend
 # --------------------------
 resource "aws_ecs_service" "frontend" {
-  name                   = "${local.name_prefix}-frontend"
-  cluster                = aws_ecs_cluster.ecs_cluster.id
-  task_definition        = aws_ecs_task_definition.frontend_task_definition.arn
-  desired_count          = 1
+  name                               = "${local.name_prefix}-frontend"
+  cluster                            = aws_ecs_cluster.ecs_cluster.id
+  task_definition                    = aws_ecs_task_definition.frontend_task_definition.arn
+  desired_count                      = 1
+  deployment_minimum_healthy_percent = 100
+  deployment_maximum_percent         = 200
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
   launch_type            = "FARGATE"
   enable_execute_command = true
 
@@ -121,7 +127,7 @@ resource "aws_ecs_task_definition" "backend_task_definition" {
   container_definitions = jsonencode([
     {
       name      = "${local.name_prefix}-backend-app"
-      image     = "${data.aws_caller_identity.self.account_id}.dkr.ecr.ap-northeast-1.amazonaws.com/${local.name_prefix}-backend-repository:${var.backend_image_tag}"
+      image     = "${data.aws_caller_identity.self.account_id}.dkr.ecr.${var.region}.amazonaws.com/${local.name_prefix}-backend-repository:${var.backend_image_tag}"
       cpu       = 256
       memory    = 512
       essential = true # このコンテナが失敗または正常終了すると他の全てのコンテナも強制停止してタスクを終了させる
@@ -135,6 +141,10 @@ resource "aws_ecs_task_definition" "backend_task_definition" {
         {
           name      = "DATABASE_PASSWORD"
           valueFrom = "${aws_db_instance.postgresql.master_user_secret[0].secret_arn}:password::"
+        },
+        {
+          name      = "SECRET_KEY_BASE"
+          valueFrom = "${data.aws_ssm_parameter.secret_key_base.arn}"
         }
       ]
       environment = [
@@ -147,20 +157,12 @@ resource "aws_ecs_task_definition" "backend_task_definition" {
           value = aws_db_instance.postgresql.endpoint
         },
         {
-          name  = "RDS_PORT"
-          value = "5432"
-        },
-        {
           name  = "DATABASE_NAME"
           value = aws_db_instance.postgresql.db_name
         },
         {
           name  = "USERNAME"
           value = aws_db_instance.postgresql.username
-        },
-        {
-          name  = "SECRET_KEY_BASE"
-          value = var.secret_key_base
         }
       ]
       healthCheck = {
@@ -174,7 +176,7 @@ resource "aws_ecs_task_definition" "backend_task_definition" {
         logDriver = "awslogs"
         options = {
           awslogs-group         = aws_cloudwatch_log_group.ecs_for_backend.name
-          awslogs-region        = "ap-northeast-1"
+          awslogs-region        = "${var.region}"
           awslogs-stream-prefix = "ecs"
         }
       }
@@ -203,7 +205,7 @@ resource "aws_ecs_task_definition" "backend_task_definition_for_migration" {
   container_definitions = jsonencode([
     {
       name      = "${local.name_prefix}-backend-app"
-      image     = "${data.aws_caller_identity.self.account_id}.dkr.ecr.ap-northeast-1.amazonaws.com/${local.name_prefix}-backend-repository:${var.backend_image_tag}"
+      image     = "${data.aws_caller_identity.self.account_id}.dkr.ecr.${var.region}.amazonaws.com/${local.name_prefix}-backend-repository:${var.backend_image_tag}"
       cpu       = 256
       memory    = 512
       essential = true # このコンテナが失敗または正常終了すると他の全てのコンテナも強制停止してタスクを終了させる
@@ -218,6 +220,10 @@ resource "aws_ecs_task_definition" "backend_task_definition_for_migration" {
         {
           name      = "DATABASE_PASSWORD"
           valueFrom = "${aws_db_instance.postgresql.master_user_secret[0].secret_arn}:password::"
+        },
+        {
+          name      = "SECRET_KEY_BASE"
+          valueFrom = "${data.aws_ssm_parameter.secret_key_base.arn}"
         }
       ]
       environment = [
@@ -230,20 +236,12 @@ resource "aws_ecs_task_definition" "backend_task_definition_for_migration" {
           value = aws_db_instance.postgresql.endpoint
         },
         {
-          name  = "RDS_PORT"
-          value = "5432"
-        },
-        {
           name  = "DATABASE_NAME"
           value = aws_db_instance.postgresql.db_name
         },
         {
           name  = "USERNAME"
           value = aws_db_instance.postgresql.username
-        },
-        {
-          name  = "SECRET_KEY_BASE"
-          value = var.secret_key_base
         }
       ]
       healthCheck = {
@@ -257,7 +255,7 @@ resource "aws_ecs_task_definition" "backend_task_definition_for_migration" {
         logDriver = "awslogs"
         options = {
           awslogs-group         = aws_cloudwatch_log_group.ecs_for_backend.name
-          awslogs-region        = "ap-northeast-1"
+          awslogs-region        = "${var.region}"
           awslogs-stream-prefix = "ecs"
         }
       }
@@ -269,10 +267,16 @@ resource "aws_ecs_task_definition" "backend_task_definition_for_migration" {
 # ECS Service for Backend
 # --------------------------
 resource "aws_ecs_service" "backend" {
-  name                   = "${local.name_prefix}-backend"
-  cluster                = aws_ecs_cluster.ecs_cluster.id
-  task_definition        = aws_ecs_task_definition.backend_task_definition.arn
-  desired_count          = 1
+  name                               = "${local.name_prefix}-backend"
+  cluster                            = aws_ecs_cluster.ecs_cluster.id
+  task_definition                    = aws_ecs_task_definition.backend_task_definition.arn
+  desired_count                      = 1
+  deployment_minimum_healthy_percent = 100
+  deployment_maximum_percent         = 200
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
   launch_type            = "FARGATE"
   enable_execute_command = true
 

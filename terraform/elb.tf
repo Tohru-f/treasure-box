@@ -56,6 +56,12 @@ resource "aws_lb" "alb" {
     aws_security_group.alb_sg.id
   ]
   subnets = [for s in aws_subnet.public : s.id]
+
+  access_logs {
+    bucket  = aws_s3_bucket.alb_access_log_bucket.id
+    prefix  = "alb"
+    enabled = true
+  }
 }
 
 resource "aws_lb_listener" "alb_listener_http" {
@@ -67,7 +73,7 @@ resource "aws_lb_listener" "alb_listener_http" {
     type = "redirect"
     redirect {
       port        = "443"
-      protocol    = "HTTP"
+      protocol    = "HTTPS"
       status_code = "HTTP_301"
     }
   }
@@ -99,7 +105,7 @@ resource "aws_lb_listener_rule" "alb_listener_rule_for_backend" {
   }
   condition {
     host_header {
-      values = ["treasure-box.dev"]
+      values = ["${var.domain}"]
     }
   }
 

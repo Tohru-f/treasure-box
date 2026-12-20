@@ -2,7 +2,7 @@
 resource "aws_vpc_endpoint" "s3" {
   vpc_id            = aws_vpc.vpc.id
   vpc_endpoint_type = "Gateway"
-  service_name      = "com.amazonaws.ap-northeast-1.s3"
+  service_name      = "com.amazonaws.${var.region}.s3"
   tags = {
     Name = "${local.name_prefix}-s3"
   }

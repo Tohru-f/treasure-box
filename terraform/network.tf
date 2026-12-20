@@ -18,8 +18,8 @@ resource "aws_vpc" "vpc" {
 # -------------------------------
 resource "aws_subnet" "public" {
   for_each = {
-    "1a" = { az = "ap-northeast-1a", cidr = "10.0.1.0/24" }
-    "1d" = { az = "ap-northeast-1d", cidr = "10.0.2.0/24" }
+    "1a" = { az = "${var.region}a", cidr = "10.0.1.0/24" }
+    "1d" = { az = "${var.region}d", cidr = "10.0.2.0/24" }
   }
   vpc_id                  = aws_vpc.vpc.id
   availability_zone       = each.value.az
@@ -34,8 +34,8 @@ resource "aws_subnet" "public" {
 # ECS側のサブネットはECRなどのサービスにPrivate Linkを使ってアクセスする必要があるため、DBのサブネットと分ける
 resource "aws_subnet" "private_for_app" {
   for_each = {
-    "1a" = { az = "ap-northeast-1a", cidr = "10.0.11.0/24" }
-    "1d" = { az = "ap-northeast-1d", cidr = "10.0.12.0/24" }
+    "1a" = { az = "${var.region}a", cidr = "10.0.11.0/24" }
+    "1d" = { az = "${var.region}d", cidr = "10.0.12.0/24" }
   }
 
   vpc_id                  = aws_vpc.vpc.id
@@ -51,8 +51,8 @@ resource "aws_subnet" "private_for_app" {
 # DB用はECS用と分けることでセキュリティ強化
 resource "aws_subnet" "private_for_db" {
   for_each = {
-    "1a" = { az = "ap-northeast-1a", cidr = "10.0.21.0/24" }
-    "1d" = { az = "ap-northeast-1d", cidr = "10.0.22.0/24" }
+    "1a" = { az = "${var.region}a", cidr = "10.0.21.0/24" }
+    "1d" = { az = "${var.region}d", cidr = "10.0.22.0/24" }
   }
 
   vpc_id                  = aws_vpc.vpc.id

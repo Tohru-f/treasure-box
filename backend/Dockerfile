@@ -34,8 +34,8 @@ FROM ruby:3.4.10-slim-bookworm AS production
 
 WORKDIR /myapp
 
-# ベースイメージに含まれていないライブラリやコマンド77をインストール
-RUN apt-get update -qq && apt-get install -y --no-install-recommends libpq-dev tzdata curl && rm -rf /var/lib/apt/lists /var/cache/apt/archives
+# ベースイメージに含まれていないライブラリやコマンドをインストール
+RUN apt-get update -qq && apt-get install -y --no-install-recommends libpq-dev tzdata curl postgresql-client && rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 ENV TZ=Asia/Tokyo
 

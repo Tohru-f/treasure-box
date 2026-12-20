@@ -64,7 +64,7 @@ resource "aws_db_parameter_group" "db_parameter_group" {
 
 resource "aws_db_instance" "postgresql" {
   engine         = "postgres"
-  engine_version = "18.6"
+  engine_version = "18.7"
 
   identifier = "${local.name_prefix}-db"
 
@@ -83,7 +83,7 @@ resource "aws_db_instance" "postgresql" {
   storage_encrypted     = true
 
   multi_az               = false
-  availability_zone      = "ap-northeast-1a"
+  availability_zone      = "${var.region}a" #学習目的のため シングルAZを採用
   db_subnet_group_name   = aws_db_subnet_group.rds_subnet_group.name
   vpc_security_group_ids = [aws_security_group.db_sg.id]
   publicly_accessible    = false

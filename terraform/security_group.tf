@@ -29,9 +29,11 @@ resource "aws_vpc_security_group_ingress_rule" "alb_in_https" {
 }
 
 resource "aws_vpc_security_group_egress_rule" "alb_out" {
-  security_group_id = aws_security_group.alb_sg.id
-  cidr_ipv4         = "0.0.0.0/0"
-  ip_protocol       = "-1" # 全てのプロトコルを対象にする
+  security_group_id            = aws_security_group.alb_sg.id
+  referenced_security_group_id = aws_security_group.app_sg.id
+  from_port                    = 3000
+  to_port                      = 3000
+  ip_protocol                  = "tcp"
 }
 
 # app security group
